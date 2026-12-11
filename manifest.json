@@ -1,13 +1,25 @@
+
 {
   "background_color": "#ffffff",
   "dir": "ltr",
   "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui",
+    "browser"
+  ],
   "name": "TheChurchBrainChallenge-lgtm.github",
+  "short_name": "ChurchBrain",
   "orientation": "any",
   "scope": "/",
-  "short_name": "ChurchBrain-lgtm.github",
   "start_url": "/",
-  "theme_color": "#101f38",
   "id": "church-brain-challenge",
-  "description": "An offline church fellowship game featuring five exciting rounds of Bible questions, team challenges, a timer, buzzers and automatic scoring."
+  "lang": "en",
+  "theme_color": "#101f38",
+  "description": "An offline church fellowship game featuring five exciting rounds of Bible questions, team challenges, a timer, buzzers and automatic scoring.",
+  "categories": [
+    "education",
+    "games"
+  ],
+  "prefer_related_applications": false
 }
