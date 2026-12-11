@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101f38">
+<title>The Church Brain Challenge</title>
+<style>
+:root{--navy:#101f38;--navy2:#1b3153;--gold:#d8ad4b;--cream:#f5f0e4;--ink:#17243a;--muted:#697589;--green:#16834a;--red:#b83232}
+*{box-sizing:border-box}
+body{margin:0;background:#edf0f4;color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+header{background:linear-gradient(135deg,var(--navy),var(--navy2));color:white;padding:22px 16px 18px;border-bottom:5px solid var(--gold)}
+header h1{font-size:22px;line-height:1.2;margin:0 0 6px;letter-spacing:.3px}
+header p{margin:0;color:#e9d8ad;font-size:12px;letter-spacing:1.5px}
+main{max-width:850px;margin:auto;padding:14px}
+.panel{background:white;border-radius:16px;padding:15px;margin:12px 0;box-shadow:0 3px 14px #14213a12}
+.scores{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.team{background:var(--cream);border:1px solid #e4dcc9;border-radius:12px;padding:12px;text-align:center}
+.team.active{outline:3px solid var(--gold)}
+.team b{display:block;font-size:13px}
+.score{font-size:32px;font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums}
+button,select{font:inherit}
+button{border:0;border-radius:10px;padding:11px 13px;background:var(--navy);color:white;font-weight:650;cursor:pointer}
+button.gold{background:var(--gold);color:#17243a}
+button.green{background:var(--green)}
+button.red{background:var(--red)}
+button.light{background:#e8edf4;color:var(--ink)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.between{display:flex;justify-content:space-between;gap:8px;align-items:center}
+label{font-size:12px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+select{padding:10px;border:1px solid #ccd3de;border-radius:9px;background:white;max-width:100%}
+h2{font-size:16px;margin:0 0 10px;color:var(--navy)}
+h3{font-size:13px;margin:0;color:var(--muted)}
+.question{font-size:20px;line-height:1.45;font-weight:750;margin:12px 0 16px}
+.answer{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #edf0f4}
+.answer:last-child{border:0}
+.answer small{display:block;color:var(--muted);font-size:11px}
+.points{font-weight:800;color:var(--gold);white-space:nowrap}
+.hidden{display:none!important}
+.timer{font-size:36px;font-weight:850;color:var(--navy);font-variant-numeric:tabular-nums}
+.progress{height:7px;background:#e8edf4;border-radius:9px;overflow:hidden;margin:10px 0}
+.progress>div{height:100%;background:var(--gold);width:0}
+.note{font-size:12px;color:var(--muted);line-height:1.5}
+.tag{display:inline-block;background:#f6edda;color:#70551c;padding:5px 8px;border-radius:20px;font-size:11px;font-weight:750}
+footer{text-align:center;padding:18px;color:var(--muted);font-size:11px}
+@media(max-width:460px){.question{font-size:18px}.score{font-size:27px}button{padding:10px 11px}}
+</style>
+</head>
+<body>
+<header>
+<h1>THE CHURCH BRAIN CHALLENGE</h1>
+<p>SETSWANA EDITION • TSEBE, AKANYA, O ARABE!</p>
+</header>
+<main>
+<section class="panel">
+<div class="between">
+<h2>Scoreboard</h2>
+<span class="tag" id="activeTag">THE CHAMPIONS playing</span>
+</div>
+<div class="scores">
+<div class="team active" id="team0">
+<b>THE CHAMPIONS</b>
+<div class="score" id="score0">0</div>
+<button class="light" onclick="setTeam(0)">Select team</button>
+</div>
+<div class="team" id="team1">
+<b>THE VICTORS</b>
+<div class="score" id="score1">0</div>
+<button class="light" onclick="setTeam(1)">Select team</button>
+</div>
+</div>
+<div class="row" style="margin-top:12px">
+<button class="light" onclick="changeScore(-3)">Penalty −3</button>
+<button class="light" onclick="changeScore(1)">+1</button>
+<button class="light" onclick="changeScore(3)">+3</button>
+<button class="gold" onclick="changeScore(6)">Award 6 points</button>
+<button class="light" onclick="switchTeam()">Switch turn</button>
+</div>
+<p class="note">Choose the team that is answering before awarding points. Use the answer buttons below for automatic Family Feud scoring.</p>
+</section>
+<section class="panel">
+<div class="between">
+<h2>Game control</h2>
+<span class="tag" id="roundTag">ROUND 1 OF 5</span>
+</div>
+<div class="row">
+<select id="roundSelect" onchange="chooseRound(this.value)" aria-label="Choose round">
+<option value="0">1 • Botshelo jwa kereke (Family Feud)</option>
+<option value="1">2 • Family Feud ya Baebele</option>
+<option value="2">3 • Kgaisano ya dikarabo tsa Baebele</option>
+<option value="3">4 • Ke nna mang?</option>
+<option value="4">5 • Kgaisano ya bofelo</option>
+</select>
+<button class="light" onclick="prevQ()">← Previous</button>
+<button class="gold" onclick="nextQ()">Next →</button>
+</div>
+<div class="progress"><div id="progressBar"></div></div>
+<div class="between">
+<h3 id="qPosition">Question 1</h3>
+<span class="tag" id="qType">FAMILY FEUD</span>
+</div>
+<div class="question" id="question"></div>
+<div id="answerArea"></div>
+<div class="row" style="margin-top:12px">
+<button class="green" onclick="reveal()">Show answer</button>
+<button class="light" onclick="hideAnswer()">Hide answer</button>
+<button class="red" onclick="startSteal()">Steal attempt</button>
+</div>
+<p class="note" id="ruleNote"></p>
+</section>
+<section class="panel">
+<div class="between">
+<h2>Countdown timer</h2>
+<div class="timer" id="timer">10</div>
+</div>
+<div class="row">
+<button class="gold" onclick="startTimer()">Start 10 seconds</button>
+<button class="light" onclick="pauseTimer()">Pause</button>
+<button class="light" onclick="resetTimer()">Reset</button>
+</div>
+<p class="note">The timer sounds an alert when it reaches zero. Speed round questions use 10 seconds.</p>
+</section>
+
+<section class="panel">
+<h2>Host's quick rules</h2>
+<ul class="note" style="padding-left:18px;margin-bottom:0">
+<li>Family Feud: ranked answers score 6, 5, 4, 3 and 1.</li>
+<li>Other correct answers, bonus and tie-breaker: 6 points. Wrong answer: 0.</li>
+<li>Stealing is available in rounds 1–4 only: one attempt. Failed/no answer: −3 points.</li>
+<li>Round 5: representatives answer separately; no stealing or help from the team, Bible or mobile phone.</li>
+</ul>
+<div class="row" style="margin-top:12px">
+<button class="light" onclick="resetScores()">Reset scores</button>
+<button class="gold" onclick="announceWinner()">Announce winner</button>
+</div>
+<p class="note" id="winner"></p>
+</section>
+</main>
+<footer>THE CHURCH BRAIN CHALLENGE • Offline host edition</footer>
+
+<script>
+const rounds = [
+{
+name:"Botshelo jwa kereke",
+type:"FAMILY FEUD",
+questions:[
+{q:"Bolela sengwe se batho ba tlang ka sone kwa kerekeng.",a:[["Baebele",6],["Moneelo / sa bosome",5],["Buka ya go kwala dintlha",4],["Pene",3],["Kgetsana ya seatla",1]],note:"Dintlha tsa dikarabo tse di akantsweng."},
+{q:"Bolela lebaka le le dirang gore batho ba goroge thari kwa kerekeng.",a:[["Go robala go feta nako",6],["Mathata a dipalangwa",5],["Go tsaya nako e telele go ipaakanya",4],["Sephethephethe",3],["Go lebala nako",1]],note:"Dintlha tsa dikarabo tse di akantsweng."},
+{q:"Batho ba dira eng fa moruti a rera?",a:[["Go reetsa ka kelotlhoko",6],["Go bula Dibaebele",5],["Go kwala dintlha",4],["Go ipaakanya mo setilong",3],["Go thulamela",1]]},
+{q:"Bolela sengwe se gantsi se fitlhelwang mo kgetsaneng ya kereke.",a:[["Baebele",6],["Buka ya go kwala dintlha",5],["Pene",4],["Mogala",3],["Envelopo ya moneelo",1]]}
+]
+},
+{
+name:"Family Feud ya Baebele",
+type:"BIBLE FAMILY FEUD",
+questions:[
+{q:"Bolela mosadi yo o neng a itsege ka go direla Morena ka bopelotshweu.",a:[["Dorekase (Tabitha)",6,"Ditiro 9:36–39"]],note:"Tlhokomeliso: fa potso e kaya motlholagadi yo o neng a ntsha madinyana a mabedi, karabo ke motlholagadi (Mareko 12:41–44), e seng Dorekase."},
+{q:"Mogoloe Moshe e ne e le mang?",a:[["Arone",6,"Ekesodo 4:14; 7:1"]]},
+{q:"Morutwa yo o neng a oka Jesu e ne e le mang?",a:[["Judase Isikariota",6,"Mathaio 26:14–16, 47–50"]]},
+{q:"Ke moporofeti ofe yo o neng a bitsa molelo go tswa kwa legodimong?",a:[["Elija",6,"1 Dikgosi 18:20–39"]]},
+{q:"Ke moporofeti ofe yo o neng a bona ponatshegelo ya setilo sa bogosi sa kwa legodimong?",a:[["Isaia",6,"Isaia 6:1–8"]]}
+]
+},
+{
+name:"Kgaisano ya dikarabo tsa Baebele",
+type:"SPEED ROUND",
+questions:[
+{q:"Ke mang yo o neng a aga araka?",a:[["Noa",6,"Genesise 6:13–22"]]},
+{q:"Ke mang yo o neng a fenya Goliathe?",a:[["Dafide",6,"1 Samuele 17:45–50"]]},
+{q:"Ke morutwa ofe yo o neng a oka Jesu?",a:[["Judase Isikariota",6,"Mathaio 26:14–16, 47–50"]]},
+{q:"Jesu o ne a tlhopha barutwa ba le kae?",a:[["Ba le 12",6,"Luke 6:12–16"]]},
+{q:"Ke moporofeti ofe yo o neng a komediwa ke tlhapi e kgolo?",a:[["Jona",6,"Jona 1:17"]]},
+{q:"Buka ya ntlha mo Baebeleng ke efe?",a:[["Genesise",6,"Genesise 1:1"]]},
+{q:"Ke morutwa ofe yo o neng a itatola Jesu gararo?",a:[["Petere",6,"Luke 22:54–62"]]},
+{q:"Jesu o tsholetswe mo motseng ofe?",a:[["Bethelehema",6,"Mathaio 2:1"]]},
+{q:"Ke mang yo o neng a amogela Melao e e Lesome?",a:[["Moshe",6,"Ekesodo 31:18"]]},
+{q:"Ke moengele ofe yo o neng a itsise Maria gore o tla tshola Jesu?",a:[["Gabariele",6,"Luke 1:26–38"]]},
+{q:"BONUS: Ke mang yo o neng a ranola ditoro tsa Faro kwa Egepeto?",a:[["Josefa",6,"Genesise 41:14–32"]]}
+]
+},
+{
+name:"Ke nna mang?",
+type:"WHO AM I?",
+questions:[
+{q:"Ke ne ka tswelela ke rapela le fa go ne go ntshitswe molao o o neng o thibela seo. Ke ne ka latlhelwa mo kgateng ya ditau, mme Modimo a ntshireletsa. Ke nna mang?",a:[["Daniele",6,"Daniele 6:10–23"]]},
+{q:"Ke ne ke na le maatla a a sa tlwaelegang. Moriri wa me o ne o amana le maatla ao, mme Delila a nkoka. Ke nna mang?",a:[["Samsone",6,"Baatlhodi 16:4–22"]]},
+{q:"Ke ne ke le mokgethisi e bile ke le mokhutshwane. Ke ne ka palama setlhare gore ke bone Jesu. Ke nna mang?",a:[["Sakeo",6,"Luke 19:1–10"]]},
+{q:"Bomonnawe ba ne ba ntlhoile mme ba nthekisa. Moragonyana ke ne ka nna molaodi kwa Egepeto. Ke nna mang?",a:[["Josefa",6,"Genesise 37:18–28; 41:39–44"]]},
+{q:"BONUS YA GO DIRAGATSA: Diragatsa motho kgotsa tiragalo ya Baebele, mme setlhopha sa gago se e fopholetse.",a:[["Go fopholetsa motho/tiragalo e e diragaditsweng",6,"Sekai: Noa, Dafide le Goliathe, Jona, Moshe"]]}
+]
+},
+{
+name:"Kgaisano ya bofelo",
+type:"GRAND FINALE",
+questions:[
+{q:"Temana e khutshwane go di gaisa tsotlhe mo Baebeleng ke efe?",a:[["“Jesu o ne a lela.”",6,"Johane 11:35"]]},
+{q:"Monna yo o neng a tshela lobaka lo loleele go gaisa botlhe mo Baebeleng e ne e le mang?",a:[["Methusela",6,"Genesise 5:25–27"]]},
+{q:"Buka ya bofelo mo Baebeleng ke efe?",a:[["Tshenolo",6,"Tshenolo 1:1"]]},
+{q:"Bolela maina a banna ba bararo ba ba neng ba latlhelwa mo molelong o mogolo.",a:[["Shaterake, Meshake le Abedenego",6,"Daniele 3:12–25"]]},
+{q:"Go ya ka Genesise, Modimo o dirisitse malatsi a le makae go bopa lefatshe pele ga a ikhutsa?",a:[["Malatsi a le marataro",6,"Genesise 1:1–31; 2:1–3"]]},
+{q:"POTSO YA TIE-BREAKER: Kgakgamatso ya ntlha e Jesu a e dirileng e ne e le efe?",a:[["Go fetola metsi go nna beine kwa moletlong wa lenyalo kwa Kana",6,"Johane 2:1–11"]]}
+]}
+];
+let r=0,q=0,active=0,scores=[0,0],revealed=false,steal=false,seconds=10,interval=null;
+const $=id=>document.getElementById(id);
+
+function render(){
+ const rd=rounds[r],item=rd.questions[q];
+ $('roundSelect').value=r;
+ $('roundTag').textContent=`ROUND ${r+1} OF 5`;
+ $('qPosition').textContent=`Question ${q+1} of ${rd.questions.length}`;
+ $('qType').textContent=rd.type;
+ $('question').textContent=item.q;
+ $('progressBar').style.width=((q+1)/rd.questions.length*100)+'%';
+ $('ruleNote').textContent=item.note||(r===2?'Speed round: 10 seconds per question. Correct answer = 6 points.':r===4?'Grand finale: representatives answer separately. No stealing.':'Correct answer = 6 points. Wrong answer = 0.');
+ $('answerArea').innerHTML='';
+ revealed=false;
+
+ if(r===0){
+  item.a.forEach(([a,p,ref],i)=>{
+   let d=document.createElement('div');
+   d.className='answer';
+   d.innerHTML=`<div><strong>${i+1}. ${a}</strong><small>${ref||''}</small></div><div class="row"><span class="points">${p} pts</span><button class="gold" onclick="award(${p})">Award</button></div>`;
+   $('answerArea').appendChild(d);
+  });
+ }else{
+  item.a.forEach(([a,p,ref])=>{
+   let d=document.createElement('div');
+   d.className='answer hidden';
+   d.innerHTML=`<div><strong>${a}</strong><small>${ref||''}</small></div><span class="points">${p} pts</span>`;
+   d.dataset.answer='1';
+   $('answerArea').appendChild(d);
+  });
+ }
+ updateScores();
+}
+
+function reveal(){
+ document.querySelectorAll('[data-answer="1"]').forEach(x=>x.classList.remove('hidden'));
+ revealed=true;
+}
+function hideAnswer(){
+ document.querySelectorAll('[data-answer="1"]').forEach(x=>x.classList.add('hidden'));
+ revealed=false;
+}
+function updateScores(){
+ scores.forEach((s,i)=>{
+  $('score'+i).textContent=s;
+  $('team'+i).classList.toggle('active',active===i);
+ });
+ $('activeTag').textContent=(active===0?'THE CHAMPIONS':'THE VICTORS')+' playing';
+}
+function setTeam(i){active=i;updateScores();}
+function switchTeam(){active=1-active;updateScores();steal=false;}
+
+/* Allows scores to go below zero for failed steals */
+function changeScore(n){
+ scores[active]+=n;
+ updateScores();
+}
+function award(n){
+ scores[active]+=n;
+ updateScores();
+}
+function chooseRound(v){
+ r=Number(v);q=0;steal=false;render();resetTimer();
+}
+function nextQ(){
+ if(q<rounds[r].questions.length-1)q++;
+ else if(r<4){r++;q=0;}
+ else{announceWinner();return;}
+ render();resetTimer();
+}
+function prevQ(){
+ if(q>0)q--;
+ else if(r>0){r--;q=rounds[r].questions.length-1;}
+ render();resetTimer();
+}
+function startSteal(){
+ if(r===4){
+  $('ruleNote').textContent='Stealing is not allowed in the Grand Finale.';
+  return;
+ }
+ if(steal){
+  $('ruleNote').textContent='A steal attempt has already been used for this question.';
+  return;
+ }
+ steal=true;
+ active=1-active;
+ updateScores();
+ $('ruleNote').textContent='STEAL: the other team has one attempt. Correct answer earns the available points; failed/no answer = −3.';
+}
+function resetScores(){
+ if(confirm('Reset both team scores to zero?')){
+  scores=[0,0];
+  updateScores();
+  $('winner').textContent='';
+ }
+}
+function announceWinner(){
+ let msg=scores[0]===scores[1]?'It is a TIE! Use the tie-breaker question.':scores[0]>scores[1]?'THE CHAMPIONS are the winners!':'THE VICTORS are the winners!';
+ $('winner').textContent=msg+' Final score: '+scores[0]+' – '+scores[1];
+ alert(msg+'\nFinal score: '+scores[0]+' – '+scores[1]);
+}
+function beep(){
+ try{
+  let C=window.AudioContext||window.webkitAudioContext;
+  let c=new C(),o=c.createOscillator(),g=c.createGain();
+  o.connect(g);g.connect(c.destination);
+  o.frequency.value=850;
+  g.gain.value=.18;
+  o.start();
+  o.stop(c.currentTime+.45);
+ }catch(e){}
+}
+function startTimer(){
+ if(interval)return;
+ interval=setInterval(()=>{
+  seconds--;
+  if(seconds<=0){
+   seconds=0;
+   pauseTimer();
+   beep();
+  }
+  $('timer').textContent=seconds;
+ },1000);
+}
+function pauseTimer(){
+ if(interval){
+  clearInterval(interval);
+  interval=null;
+ }
+}
+function resetTimer(){
+ pauseTimer();
+ seconds=10;
+ $('timer').textContent=seconds;
+}
+render();
+</script>
+</body>
+</html>
